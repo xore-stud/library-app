@@ -6,6 +6,9 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -16,6 +19,8 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ImageView
+import android.view.Gravity
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
@@ -44,6 +49,10 @@ class MainActivity : Activity() {
     private var downloads = false
     private var page = 0
     private val pageSize = 30
+    private val ink = Color.rgb(24, 35, 55)
+    private val muted = Color.rgb(101, 114, 137)
+    private val accent = Color.rgb(55, 91, 218)
+    private val pale = Color.rgb(235, 240, 255)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,33 +72,61 @@ class MainActivity : Activity() {
     private fun buildLayout() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(244, 247, 246))
-            setPadding(dp(20), dp(14), dp(20), 0)
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.rgb(237, 242, 255), Color.rgb(248, 249, 253)))
+            setPadding(dp(20), dp(12), dp(20), 0)
         }
         // Insets нужны для Android 15 с edge-to-edge и устройств с вырезами.
         root.setOnApplyWindowInsetsListener { view, insets ->
             @Suppress("DEPRECATION")
-            view.setPadding(dp(20) + insets.systemWindowInsetLeft, dp(14) + insets.systemWindowInsetTop,
+            view.setPadding(dp(20) + insets.systemWindowInsetLeft, dp(12) + insets.systemWindowInsetTop,
                 dp(20) + insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
             insets
         }
         setContentView(root)
-        root.addView(label("БИБЛИОТЕКА ЛЕКЦИЙ", 12, Color.rgb(22, 107, 100)))
-        titleView = label("Лекции", 28).apply { setTypeface(typeface, Typeface.BOLD) }
-        subtitleView = label("", 14)
+        val brand = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, dp(14))
+        }
+        brand.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_library)
+            background = surface(accent, 14)
+            clipToOutline = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        brand.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+            addView(label("LECTURE LIBRARY", 10, muted).apply { letterSpacing = 0.14f; setPadding(0, 0, 0, dp(2)) })
+            addView(label("Учебные лекции", 17).apply { setTypeface(typeface, Typeface.BOLD); setPadding(0, 0, 0, 0) })
+        })
+        root.addView(brand)
+        root.addView(label("БИБЛИОТЕКА МАТЕРИАЛОВ", 10, accent).apply { letterSpacing = 0.12f })
+        titleView = label("Лекции", 25).apply {
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            accessibilityHeadingCompat()
+        }
+        subtitleView = label("", 14, muted)
         root.addView(titleView)
         root.addView(subtitleView)
-        val navigation = LinearLayout(this)
-        navigation.addView(action("Назад") { goBack() }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        val navigation = LinearLayout(this).apply { setPadding(0, dp(6), 0, dp(10)) }
+        navigation.addView(action("←  Назад") { goBack() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
         navigation.addView(action("Скачанное") {
             if (busy) return@action
             downloads = true; directionId = null; subjectId = null; resetSearch(); render()
-        }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        }, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(navigation)
         search = EditText(this).apply {
             hint = "Поиск в текущем разделе"
             setSingleLine(true)
             textSize = 16f
+            setTextColor(ink)
+            setHintTextColor(muted)
+            background = surface(Color.WHITE, 16, Color.rgb(219, 226, 240))
+            backgroundTintList = null
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_search, 0, 0, 0)
+            compoundDrawablePadding = dp(10)
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -98,22 +135,28 @@ class MainActivity : Activity() {
                 override fun afterTextChanged(s: Editable?) = Unit
             })
         }
-        root.addView(search, LinearLayout.LayoutParams(-1, dp(56)))
+        root.addView(search, LinearLayout.LayoutParams(-1, dp(52)))
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             isIndeterminate = true; visibility = View.GONE
+            indeterminateTintList = ColorStateList.valueOf(accent)
         }
         root.addView(progress, LinearLayout.LayoutParams(-1, dp(4)))
-        statusView = label("", 13)
+        statusView = label("", 12, muted).apply { setPadding(dp(2), dp(10), dp(2), dp(10)) }
+        statusView.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         root.addView(statusView)
         cancelButton = action("Отменить загрузку") { cancelled.set(true); statusView.text = "Отмена…" }.apply { visibility = View.GONE }
         root.addView(cancelButton)
-        val scroll = ScrollView(this)
-        rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            setPadding(dp(2), dp(4), dp(2), dp(8))
+        }
+        rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(1), 0, dp(1), dp(8)) }
         scroll.addView(rows)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        val bottom = LinearLayout(this)
-        bottom.addView(action("Обновить каталог") { refresh() }, LinearLayout.LayoutParams(0, dp(56), 1f))
-        bottom.addView(action("О приложении") { about() }, LinearLayout.LayoutParams(0, dp(56), 1f))
+        val bottom = LinearLayout(this).apply { setPadding(0, dp(10), 0, dp(12)); gravity = Gravity.CENTER_VERTICAL }
+        bottom.addView(action("Обновить каталог", primary = true) { refresh() }, LinearLayout.LayoutParams(0, -2, 1.25f).apply { marginEnd = dp(8) })
+        bottom.addView(action("О приложении") { about() }, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(bottom)
     }
 
@@ -122,12 +165,12 @@ class MainActivity : Activity() {
         if (directionId != null && direction == null) { directionId = null; subjectId = null }
         val subject = direction?.subjects?.find { it.id == subjectId }
         if (subjectId != null && subject == null) subjectId = null
-        titleView.text = when { downloads -> "Скачанные PDF"; subject != null -> subject.title; direction != null -> direction.title; else -> "Ваши лекции" }
+        titleView.text = when { downloads -> "Скачанные PDF"; subject != null -> subject.title; direction != null -> direction.title; else -> "Выберите направление" }
         subtitleView.text = when {
             downloads -> "На устройстве: ${size(repository.storageBytes())}"
             subject != null -> "${direction?.title}  /  ${subject.title}"
             direction != null -> "Выберите предмет"
-            else -> "Выберите направление обучения"
+             else -> "Все материалы под рукой. Начните со своего направления."
         }
         if (!busy) statusView.text = loaded.origin
         renderRows()
@@ -172,8 +215,8 @@ class MainActivity : Activity() {
                 }
             }
         } else {
-            catalog.directions.sortedWith(compareBy({ it.order }, { it.title })).forEachIndexed { index, item ->
-                entries += Row("${index + 1}. ${item.title}", "Предметов: ${item.subjects.size}") {
+            catalog.directions.sortedWith(compareBy({ it.order }, { it.title })).forEach { item ->
+                entries += Row(item.title, "Предметов: ${item.subjects.size}") {
                     if (!busy) { directionId = item.id; resetSearch(); render() }
                 }
             }
@@ -181,11 +224,14 @@ class MainActivity : Activity() {
         val filtered = entries.filter { "${it.title} ${it.detail}".lowercase(Locale.ROOT).contains(query) }
         val pages = maxOf(1, (filtered.size + pageSize - 1) / pageSize)
         page = page.coerceIn(0, pages - 1)
-        if (filtered.isEmpty()) rows.addView(label(if (query.isNotBlank()) "Ничего не найдено" else if (downloads) {
+        if (filtered.isEmpty()) rows.addView(label(if (query.isNotBlank()) "Ничего не найдено. Попробуйте другой запрос." else if (downloads) {
             "В текущем каталоге нет скачанных PDF. Ранее загруженные файлы учитываются в занятом месте и могут быть удалены кнопкой выше."
-        } else "Лекции пока не добавлены. После подключения GitHub они появятся здесь.", 16))
+        } else "Лекции пока не добавлены. Обновите каталог после публикации материалов.", 15, muted).apply {
+            background = surface(Color.WHITE, 20)
+            setPadding(dp(20), dp(24), dp(20), dp(24))
+        })
         filtered.drop(page * pageSize).take(pageSize).forEach { entry ->
-            rows.addView(action("${entry.title}\n${entry.detail}", entry.click), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+            rows.addView(card(entry, subject != null || downloads), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
         }
         if (pages > 1) {
             rows.addView(label("Страница ${page + 1} / $pages", 14))
@@ -219,9 +265,67 @@ class MainActivity : Activity() {
     }
 
     private fun about() {
-        AlertDialog.Builder(this).setTitle("Лекции · ${BuildConfig.VERSION_NAME}")
-            .setMessage("Публичная библиотека PDF. Регистрация не требуется.\n\nКаталог: ${loaded.catalog.revision}\n${loaded.catalog.generatedAt}\n\nСкачанное: ${size(repository.storageBytes())}\n\nАдминистраторы добавляют материалы через GitHub. Приватных ключей и прав редактирования в приложении нет.")
-            .setPositiveButton("Проверить APK") { _, _ -> checkUpdate() }.setNegativeButton("Закрыть", null).show()
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(24), dp(24), dp(16))
+        }
+        content.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_library)
+            background = surface(accent, 16)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { bottomMargin = dp(12) })
+        content.addView(label("О приложении", 23).apply {
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            accessibilityHeadingCompat()
+        })
+        content.addView(label("Учебные лекции · ${BuildConfig.VERSION_NAME}", 14, accent))
+        content.addView(label("Библиотека PDF-лекций без регистрации. Скачивайте материалы и открывайте сохранённые документы без интернета.", 14, muted))
+        fun info(title: String, value: String) {
+            content.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = surface(pale, 14)
+                setPadding(dp(14), dp(10), dp(14), dp(10))
+                addView(label(title, 12, muted))
+                addView(label(value, 14).apply { setTextIsSelectable(true) })
+            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        }
+        info("Каталог", "${loaded.origin}\nОбновлён: ${loaded.catalog.generatedAt}")
+        info("Скачано на устройство", size(repository.storageBytes()))
+        info("Авторство и права", "© 2026 xore-stud — создатель и правообладатель\nHarutoArai — помощник проекта")
+        content.addView(label("Код приложения — MIT. Права на PDF-лекции принадлежат их авторам и правообладателям. Сторонние компоненты распространяются по собственным лицензиям.", 12, muted))
+        content.addView(action("Лицензия MIT") {
+            val license = assets.open("LICENSE.txt").bufferedReader().use { it.readText() }
+            val text = label(license, 13).apply {
+                setPadding(dp(24), dp(12), dp(24), dp(12))
+                setTextIsSelectable(true)
+            }
+            AlertDialog.Builder(this@MainActivity).setTitle("Лицензия MIT")
+                .setView(ScrollView(this@MainActivity).apply { addView(text) })
+                .setPositiveButton("Закрыть", null).show()
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        content.addView(action("Сторонние компоненты") {
+            val notices = listOf("THIRD_PARTY_NOTICES.txt", "APACHE-2.0.txt").joinToString("\n\n") { path ->
+                assets.open(path).bufferedReader().use { it.readText() }
+            }
+            val text = label(notices, 13).apply {
+                setPadding(dp(24), dp(12), dp(24), dp(12))
+                setTextIsSelectable(true)
+            }
+            AlertDialog.Builder(this@MainActivity).setTitle("Сторонние компоненты")
+                .setView(ScrollView(this@MainActivity).apply { addView(text) })
+                .setPositiveButton("Закрыть", null).show()
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        content.addView(label("Материалы публикуются через GitHub. Каталог обновляется отдельно от приложения. Для открытия PDF нужен установленный просмотрщик.", 12, muted).apply {
+            setPadding(0, dp(16), 0, dp(8))
+        })
+        val scroll = ScrollView(this).apply { addView(content) }
+        val dialog = AlertDialog.Builder(this).setView(scroll).create()
+        content.addView(action("Проверить обновления", primary = true) { dialog.dismiss(); checkUpdate() },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        content.addView(action("Закрыть") { dialog.dismiss() },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        dialog.show()
+        dialog.window?.setBackgroundDrawable(surface(Color.WHITE, 24))
     }
 
     private fun checkUpdate() {
@@ -294,12 +398,68 @@ class MainActivity : Activity() {
     private fun resetSearch() { page = 0; search.setText("") }
     private fun message(title: String, body: String) { AlertDialog.Builder(this).setTitle(title).setMessage(body).setPositiveButton("Понятно", null).show() }
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
-    private fun label(value: String, fontSize: Int, color: Int = Color.rgb(27, 45, 42)) = TextView(this).apply {
+    private fun label(value: String, fontSize: Int, color: Int = ink) = TextView(this).apply {
         text = value; textSize = fontSize.toFloat(); setTextColor(color); setPadding(0, dp(6), 0, dp(6))
     }
-    private fun action(value: String, click: () -> Unit) = Button(this).apply {
-        text = value; isAllCaps = false; textSize = 15f; minHeight = dp(52)
-        setTextColor(Color.rgb(22, 83, 78)); setOnClickListener { click() }
+    private fun surface(color: Int, radius: Int, stroke: Int? = null) = GradientDrawable().apply {
+        setColor(color); cornerRadius = dp(radius).toFloat()
+        if (stroke != null) setStroke(dp(1), stroke)
+    }
+    private fun touchSurface(color: Int, radius: Int, stroke: Int? = null) = RippleDrawable(
+        ColorStateList.valueOf(Color.argb(35, 55, 91, 218)), surface(color, radius, stroke), surface(Color.WHITE, radius))
+
+    private fun View.accessibilityHeadingCompat() {
+        if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
+    }
+
+    private fun card(entry: Row, pdf: Boolean) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(96)
+        setPadding(dp(16), dp(18), dp(14), dp(18))
+        background = touchSurface(Color.WHITE, 22, Color.rgb(231, 235, 245))
+        elevation = dp(2).toFloat()
+        isClickable = true; isFocusable = true
+        contentDescription = "${entry.title}. ${entry.detail}"
+        setOnClickListener { entry.click() }
+        val badge = if (pdf) "PDF" else when (entry.title) {
+            "Химическая технология" -> "ХТ"
+            "Биотехнология" -> "БТ"
+            "МАХП" -> "МХ"
+            else -> entry.title.take(2).uppercase(Locale.ROOT)
+        }
+        addView(label(badge, if (pdf) 12 else 17, accent).apply {
+            gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setPadding(0, 0, 0, 0)
+            background = surface(pale, 15)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(14) })
+        addView(LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            addView(label(entry.title, 17).apply {
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setPadding(0, 0, 0, dp(4))
+            })
+            addView(label(entry.detail, 12, muted).apply { setPadding(0, 0, 0, 0) })
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        addView(label("›", 24, accent).apply {
+            gravity = Gravity.CENTER; setPadding(0, 0, 0, 0)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams(dp(24), dp(36)))
+    }
+
+    private fun action(value: String, primary: Boolean = false, click: () -> Unit) = Button(this).apply {
+        text = value; isAllCaps = false; textSize = 13f
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        minHeight = dp(48); minimumHeight = dp(48)
+        setPadding(dp(12), dp(10), dp(12), dp(10))
+        backgroundTintList = null
+        background = touchSurface(if (primary) accent else pale, 14)
+        stateListAnimator = null
+        setTextColor(if (primary) Color.WHITE else accent)
+        setOnClickListener { click() }
     }
     private fun size(bytes: Long) = String.format(Locale("ru"), "%.1f МиБ", bytes / (1024.0 * 1024.0))
 }

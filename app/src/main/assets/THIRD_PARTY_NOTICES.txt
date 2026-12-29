@@ -1,0 +1,29 @@
+Сторонние компоненты
+
+Лицензия MIT проекта не заменяет лицензии перечисленных библиотек.
+
+AndroidX (Core, Annotation, Collection, Concurrent, Interpolator, Lifecycle,
+Arch Core, ProfileInstaller, Startup, Tracing, VersionedParcelable).
+Copyright The Android Open Source Project and contributors.
+https://android.googlesource.com/platform/frameworks/support/
+License: Apache License, Version 2.0.
+
+Kotlin standard library 2.0.21; JetBrains annotations 13.0.
+Copyright JetBrains s.r.o. and contributors.
+https://github.com/JetBrains/kotlin
+https://github.com/JetBrains/java-annotations
+License: Apache License, Version 2.0.
+
+kotlinx.serialization 1.7.3; kotlinx.coroutines 1.6.4.
+Copyright JetBrains s.r.o. and contributors.
+https://github.com/Kotlin/kotlinx.serialization
+https://github.com/Kotlin/kotlinx.coroutines
+License: Apache License, Version 2.0.
+
+Guava listenablefuture 1.0.
+Copyright Google LLC and contributors.
+https://github.com/google/guava
+License: Apache License, Version 2.0.
+
+Полный текст Apache License 2.0 включён в assets/APACHE-2.0.txt.
+Уведомления из AndroidX AAR включены в assets/third-party/.

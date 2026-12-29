@@ -3,11 +3,11 @@
     <style name="AppTheme" parent="AppTheme.Base" />
     <style name="AppTheme.Base" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#166B64</item>
+        <item name="android:colorAccent">#375BDA</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:statusBarColor">#F4F7F6</item>
+        <item name="android:statusBarColor">#EDF2FF</item>
         <!-- На API 26 нет светлой навигационной панели с тёмными значками. -->
-        <item name="android:navigationBarColor">#173B37</item>
+        <item name="android:navigationBarColor">#182337</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
 </resources>
