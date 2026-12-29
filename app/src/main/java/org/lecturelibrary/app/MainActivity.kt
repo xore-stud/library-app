@@ -277,33 +277,13 @@ class MainActivity : Activity() {
             accessibilityHeadingCompat()
         })
         content.addView(label("Учебные лекции · ${BuildConfig.VERSION_NAME}", 14, accent))
-        content.addView(label("Библиотека PDF-лекций без регистрации. Скачивайте материалы и открывайте сохранённые документы без интернета.", 14, muted))
-        fun info(title: String, value: String) {
-            content.addView(LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                background = surface(pale, 14)
-                setPadding(dp(14), dp(10), dp(14), dp(10))
-                addView(label(title, 12, muted))
-                addView(label(value, 14).apply { setTextIsSelectable(true) })
-            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
-        }
-        info("Каталог", "${loaded.origin}\nОбновлён: ${loaded.catalog.generatedAt}")
-        info("Скачано на устройство", size(repository.storageBytes()))
-        info("Авторство и права", "© 2026 xore-stud — создатель и правообладатель\nHarutoArai — помощник проекта")
-        content.addView(label("Код приложения — MIT. Права на PDF-лекции принадлежат их авторам и правообладателям. Сторонние компоненты распространяются по собственным лицензиям.", 12, muted))
-        content.addView(action("Лицензия MIT") {
-            val license = assets.open("LICENSE.txt").bufferedReader().use { it.readText() }
-            showDialog("Лицензия MIT", license, positive = "Закрыть", selectable = true)
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-        content.addView(action("Сторонние компоненты") {
-            val notices = listOf("THIRD_PARTY_NOTICES.txt", "APACHE-2.0.txt").joinToString("\n\n") { path ->
+        content.addView(action("Лицензии и авторство") {
+            val credits = "© 2026 xore-stud — создатель и правообладатель\nHarutoArai — помощник проекта\n\nКод приложения — MIT. Права на PDF-лекции принадлежат их авторам и правообладателям. Сторонние компоненты распространяются по собственным лицензиям."
+            val licenses = listOf("LICENSE.txt", "THIRD_PARTY_NOTICES.txt", "APACHE-2.0.txt").joinToString("\n\n") { path ->
                 assets.open(path).bufferedReader().use { it.readText() }
             }
-            showDialog("Сторонние компоненты", notices, positive = "Закрыть", selectable = true)
+            showDialog("Лицензии и авторство", "$credits\n\n$licenses", positive = "Закрыть", selectable = true)
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-        content.addView(label("Материалы публикуются через GitHub. Каталог обновляется отдельно от приложения. Для открытия PDF нужен установленный просмотрщик.", 12, muted).apply {
-            setPadding(0, dp(16), 0, dp(8))
-        })
         val scroll = ScrollView(this).apply { addView(content) }
         val dialog = AlertDialog.Builder(this).setView(scroll).create()
         content.addView(action("Проверить обновления", primary = true) { dialog.dismiss(); checkUpdate() },
