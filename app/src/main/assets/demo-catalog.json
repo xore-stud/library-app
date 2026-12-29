@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "revision": "demo-1",
+  "generated_at": "2026-12-29T00:00:00Z",
+  "directions": [
+    {
+      "id": "chemical-technology", "title": "Химическая технология", "order": 1,
+      "subjects": [
+        {"id":"hgs","title":"ХГС","order":1,"source_id":"chem","collection_id":"hgs"},
+        {"id":"organic-special","title":"Спецглавы органики","order":2,"source_id":"chem","collection_id":"organic-special"},
+        {"id":"colloid","title":"Коллоидная химия","order":3,"source_id":"chem","collection_id":"colloid-chem"},
+        {"id":"fhma","title":"ФХМА","order":4,"source_id":"chem","collection_id":"fhma-chem"}
+      ]
+    },
+    {
+      "id": "biotechnology", "title": "Биотехнология", "order": 2,
+      "subjects": [
+        {"id":"ecology","title":"Экология","order":1,"source_id":"bio","collection_id":"ecology-bio"},
+        {"id":"colloid","title":"Коллоидная химия","order":2,"source_id":"bio","collection_id":"colloid-bio"},
+        {"id":"fhma","title":"ФХМА","order":3,"source_id":"bio","collection_id":"fhma-bio"}
+      ]
+    },
+    {
+      "id": "mahp", "title": "МАХП", "order": 3,
+      "subjects": [
+        {"id":"ecology","title":"Экология","order":1,"source_id":"mahp","collection_id":"ecology-mahp"},
+        {"id":"colloid","title":"Коллоидная химия","order":2,"source_id":"mahp","collection_id":"colloid-mahp"},
+        {"id":"fhma","title":"ФХМА","order":3,"source_id":"mahp","collection_id":"fhma-mahp"}
+      ]
+    }
+  ],
+  "collections": [
+    {"source_id":"chem","id":"hgs","title":"ХГС","lectures":[]},
+    {"source_id":"chem","id":"organic-special","title":"Спецглавы органики","lectures":[]},
+    {"source_id":"chem","id":"colloid-chem","title":"Коллоидная химия","lectures":[]},
+    {"source_id":"chem","id":"fhma-chem","title":"ФХМА","lectures":[]},
+    {"source_id":"bio","id":"ecology-bio","title":"Экология","lectures":[]},
+    {"source_id":"bio","id":"colloid-bio","title":"Коллоидная химия","lectures":[]},
+    {"source_id":"bio","id":"fhma-bio","title":"ФХМА","lectures":[]},
+    {"source_id":"mahp","id":"ecology-mahp","title":"Экология","lectures":[]},
+    {"source_id":"mahp","id":"colloid-mahp","title":"Коллоидная химия","lectures":[]},
+    {"source_id":"mahp","id":"fhma-mahp","title":"ФХМА","lectures":[]}
+  ]
+}
