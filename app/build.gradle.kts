@@ -22,8 +22,8 @@ android {
         applicationId = "org.lecturelibrary.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.1.4.1"
+        versionCode = 7
+        versionName = "0.1.4.2"
         // Публичные адреса xore-stud. Токены и ключи приложению не нужны.
         buildConfigField("String", "CATALOG_VERSION_URL", "\"https://xore-stud.github.io/library-registry/version.json\"")
         buildConfigField("String", "UPDATE_MANIFEST_URL", "\"https://raw.githubusercontent.com/xore-stud/library-updates/main/updates/stable.json\"")

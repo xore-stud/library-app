@@ -195,11 +195,11 @@ class MainActivity : Activity() {
             } }
             rows.addView(action("Удалить все скачанные PDF") {
                 if (busy) return@action
-                AlertDialog.Builder(this).setTitle("Освободить место?")
-                    .setMessage("Удалятся локальные PDF, включая файлы прежних каталогов. Материалы в GitHub останутся.")
-                    .setNegativeButton("Отмена", null).setPositiveButton("Удалить") { _, _ ->
-                        work("Удаление PDF…", { repository.clearDownloads() }) { render() }
-                    }.show()
+                showDialog("Освободить место?",
+                    "Удалятся локальные PDF, включая файлы прежних каталогов. Материалы в GitHub останутся.",
+                    positive = "Удалить", negative = "Отмена", destructive = true) {
+                    work("Удаление PDF…", { repository.clearDownloads() }) { render() }
+                }
             })
         } else if (subject != null) {
             catalog.collections.find { it.sourceId == subject.sourceId && it.id == subject.collectionId }
@@ -247,9 +247,7 @@ class MainActivity : Activity() {
             val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             try { startActivity(intent) } catch (_: ActivityNotFoundException) {
-                AlertDialog.Builder(this).setTitle("PDF сохранён")
-                    .setMessage("На телефоне не найден просмотрщик PDF. Установите подходящий просмотрщик и откройте документ повторно из раздела «Скачанное».")
-                    .setPositiveButton("Понятно", null).show()
+                message("PDF сохранён", "На телефоне не найден просмотрщик PDF. Установите подходящий просмотрщик и откройте документ повторно из раздела «Скачанное».")
             }
         }
     }
@@ -295,25 +293,13 @@ class MainActivity : Activity() {
         content.addView(label("Код приложения — MIT. Права на PDF-лекции принадлежат их авторам и правообладателям. Сторонние компоненты распространяются по собственным лицензиям.", 12, muted))
         content.addView(action("Лицензия MIT") {
             val license = assets.open("LICENSE.txt").bufferedReader().use { it.readText() }
-            val text = label(license, 13).apply {
-                setPadding(dp(24), dp(12), dp(24), dp(12))
-                setTextIsSelectable(true)
-            }
-            AlertDialog.Builder(this@MainActivity).setTitle("Лицензия MIT")
-                .setView(ScrollView(this@MainActivity).apply { addView(text) })
-                .setPositiveButton("Закрыть", null).show()
+            showDialog("Лицензия MIT", license, positive = "Закрыть", selectable = true)
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         content.addView(action("Сторонние компоненты") {
             val notices = listOf("THIRD_PARTY_NOTICES.txt", "APACHE-2.0.txt").joinToString("\n\n") { path ->
                 assets.open(path).bufferedReader().use { it.readText() }
             }
-            val text = label(notices, 13).apply {
-                setPadding(dp(24), dp(12), dp(24), dp(12))
-                setTextIsSelectable(true)
-            }
-            AlertDialog.Builder(this@MainActivity).setTitle("Сторонние компоненты")
-                .setView(ScrollView(this@MainActivity).apply { addView(text) })
-                .setPositiveButton("Закрыть", null).show()
+            showDialog("Сторонние компоненты", notices, positive = "Закрыть", selectable = true)
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         content.addView(label("Материалы публикуются через GitHub. Каталог обновляется отдельно от приложения. Для открытия PDF нужен установленный просмотрщик.", 12, muted).apply {
             setPadding(0, dp(16), 0, dp(8))
@@ -340,14 +326,14 @@ class MainActivity : Activity() {
                 !update.published -> message("Первый выпуск ещё готовится", update.notes.ifBlank { "Официальный APK пока не опубликован. Эта установленная версия остаётся рабочей." })
                 update.versionCode <= BuildConfig.VERSION_CODE -> message("Обновлений нет", "У вас актуальная версия приложения.")
                 update.minAndroidApi > Build.VERSION.SDK_INT -> message("Требуется более новый Android", "Эта версия недоступна для вашего устройства.")
-                else -> AlertDialog.Builder(this).setTitle("Доступна ${update.versionName}")
-                    .setMessage("${size(update.sizeBytes)}\n\n${update.notes}\n\nОткроется официальный GitHub Release в браузере. В этой основе APK скачивается браузером, приложение само не проверяет хеш скачанного APK и не устанавливает его. Установку подтверждаете вы; Android проверяет подпись обновления.")
-                    .setNegativeButton("Позже", null).setPositiveButton("Открыть Release") { _, _ ->
+                else -> showDialog("Доступна ${update.versionName}",
+                    "${size(update.sizeBytes)}\n\n${update.notes}\n\nОткроется официальный GitHub Release в браузере. В этой основе APK скачивается браузером, приложение само не проверяет хеш скачанного APK и не устанавливает его. Установку подтверждаете вы; Android проверяет подпись обновления.",
+                    positive = "Открыть Release", negative = "Позже") {
                         val uri = Uri.parse(update.apkUrl)
                         val release = "https://github.com/${BuildConfig.UPDATE_REPOSITORY}/releases/tag/${uri.pathSegments[4]}"
                         try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release))) }
                         catch (_: ActivityNotFoundException) { message("Нет браузера", "Откройте официальный репозиторий обновлений на другом устройстве.") }
-                    }.show()
+                    }
             }
         }
     }
@@ -396,7 +382,53 @@ class MainActivity : Activity() {
     }
 
     private fun resetSearch() { page = 0; search.setText("") }
-    private fun message(title: String, body: String) { AlertDialog.Builder(this).setTitle(title).setMessage(body).setPositiveButton("Понятно", null).show() }
+    private fun message(title: String, body: String) { showDialog(title, body) }
+
+    /** Единое оформление уведомлений, подтверждений и длинных лицензий. */
+    private fun showDialog(
+        title: String,
+        body: String,
+        positive: String = "Понятно",
+        negative: String? = null,
+        selectable: Boolean = false,
+        destructive: Boolean = false,
+        onPositive: () -> Unit = {}
+    ) {
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(20), dp(24), dp(20))
+        }
+        content.addView(label(title, 22).apply {
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            accessibilityHeadingCompat()
+        })
+        // Кнопки остаются видимыми даже у длинных сообщений и лицензий.
+        val scroll = object : ScrollView(this) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                val limit = (resources.displayMetrics.heightPixels * 0.45f).toInt()
+                val available = if (View.MeasureSpec.getMode(heightMeasureSpec) == View.MeasureSpec.UNSPECIFIED) {
+                    limit
+                } else minOf(limit, View.MeasureSpec.getSize(heightMeasureSpec))
+                super.onMeasure(widthMeasureSpec, View.MeasureSpec.makeMeasureSpec(available, View.MeasureSpec.AT_MOST))
+            }
+        }.apply {
+            addView(label(body, if (selectable) 13 else 15, muted).apply {
+                setPadding(0, dp(8), 0, dp(16))
+                setTextIsSelectable(selectable)
+            })
+        }
+        content.addView(scroll, LinearLayout.LayoutParams(-1, -2))
+        val dialog = AlertDialog.Builder(this).setView(content).create()
+        content.addView(action(positive, primary = true) { dialog.dismiss(); onPositive() }.apply {
+            if (destructive) background = touchSurface(Color.rgb(180, 42, 54), 14)
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        if (negative != null) {
+            content.addView(action(negative) { dialog.dismiss() },
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        }
+        dialog.show()
+        dialog.window?.setBackgroundDrawable(surface(Color.WHITE, 24))
+    }
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     private fun label(value: String, fontSize: Int, color: Int = ink) = TextView(this).apply {
         text = value; textSize = fontSize.toFloat(); setTextColor(color); setPadding(0, dp(6), 0, dp(6))
